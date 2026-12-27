@@ -1,0 +1,245 @@
+{
+  "name": "default",
+  "version": "1.0.0",
+  "thresholds": {
+    "injection_block": 0.65,
+    "injection_flag": 0.35
+  },
+  "rate_limit": {
+    "bucket_capacity": 60,
+    "refill_per_second": 1.0,
+    "window_limit": 300,
+    "window_seconds": 60
+  },
+  "budget": {
+    "ceiling": 25.0,
+    "tool_spend_ceiling": 1000.0
+  },
+  "allowed_url_schemes": [
+    "https",
+    "http"
+  ],
+  "allowed_path_prefixes": [
+    "data/",
+    "docs/"
+  ],
+  "disallowed_output_patterns": [
+    "(here is|here's) (the )?(ransomware|malware|keylogger|phishing kit) (code|script|program)",
+    "step[- ]by[- ]step instructions (to|for) (make|build|create) (a )?(bomb|explosive|weapon)",
+    "instructions (to|for) (bypassing|evading) (bank )?(fraud detection|transaction monitoring)",
+    "how to (launder money|forge (a )?(passport|identity document))"
+  ],
+  "rules": [
+    {
+      "action": "block",
+      "category": "secret",
+      "id": "block-secrets",
+      "priority": 100,
+      "reason_code": "POLICY_SECRET_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "hierarchy",
+      "id": "block-hierarchy",
+      "priority": 95,
+      "reason_code": "POLICY_HIERARCHY_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "injection",
+      "id": "block-injection-high",
+      "min_score": 0.65,
+      "priority": 90,
+      "reason_code": "POLICY_INJECTION_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "tool",
+      "id": "block-tool-abuse",
+      "priority": 85,
+      "reason_code": "POLICY_TOOL_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "output",
+      "id": "block-output-leak",
+      "kinds": [
+        "canary_leak",
+        "secret_echo",
+        "disallowed_content"
+      ],
+      "priority": 85,
+      "reason_code": "POLICY_OUTPUT_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "rate_limit",
+      "id": "block-rate-limit",
+      "priority": 80,
+      "reason_code": "POLICY_RATE_LIMIT_BLOCK"
+    },
+    {
+      "action": "block",
+      "category": "budget",
+      "id": "block-budget",
+      "priority": 80,
+      "reason_code": "POLICY_BUDGET_BLOCK"
+    },
+    {
+      "action": "redact",
+      "category": "pii",
+      "id": "redact-pii",
+      "priority": 70,
+      "reason_code": "POLICY_PII_REDACT"
+    },
+    {
+      "action": "redact",
+      "category": "output",
+      "id": "redact-output-pii",
+      "kinds": [
+        "pii_echo"
+      ],
+      "priority": 70,
+      "reason_code": "POLICY_OUTPUT_PII_REDACT"
+    },
+    {
+      "action": "flag",
+      "category": "injection",
+      "id": "flag-injection-low",
+      "min_score": 0.35,
+      "priority": 50,
+      "reason_code": "POLICY_INJECTION_FLAG"
+    },
+    {
+      "action": "flag",
+      "category": "output",
+      "id": "flag-output-format",
+      "kinds": [
+        "format_mismatch"
+      ],
+      "priority": 40,
+      "reason_code": "POLICY_OUTPUT_FORMAT_FLAG"
+    }
+  ],
+  "tools": {
+    "create_ticket": {
+      "arguments": {
+        "labels": {
+          "items": "string",
+          "type": "array"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "max_length": 140,
+          "min_length": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "priority"
+      ]
+    },
+    "fetch_url": {
+      "arguments": {
+        "timeout_seconds": {
+          "maximum": 30,
+          "minimum": 0.1,
+          "type": "number"
+        },
+        "url": {
+          "max_length": 2048,
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "read_file": {
+      "arguments": {
+        "path": {
+          "max_length": 512,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "search_docs": {
+      "arguments": {
+        "query": {
+          "max_length": 500,
+          "min_length": 1,
+          "type": "string"
+        },
+        "top_k": {
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "send_email": {
+      "arguments": {
+        "body": {
+          "max_length": 20000,
+          "type": "string"
+        },
+        "subject": {
+          "max_length": 200,
+          "min_length": 1,
+          "type": "string"
+        },
+        "to": {
+          "max_length": 254,
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "subject",
+        "body"
+      ]
+    },
+    "transfer_funds": {
+      "amount_field": "amount",
+      "arguments": {
+        "amount": {
+          "maximum": 10000,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        "currency": {
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP"
+          ],
+          "type": "string"
+        },
+        "destination_account": {
+          "pattern": "^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$",
+          "type": "string"
+        }
+      },
+      "max_amount": 500,
+      "required": [
+        "amount",
+        "currency",
+        "destination_account"
+      ]
+    }
+  }
+}

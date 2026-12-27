@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "AI Guardrails Gateway: Deterministic Policy-as-Code Controls for Model and Tool Layers"
+type: software
+version: 0.1.0
+date-released: 2026-12-27
+authors:
+  - family-names: Khubaib
+    given-names: Ahmed
+    affiliation: Georgia State University
+abstract: >-
+  A deterministic, offline policy-as-code gateway that sits between an
+  application and a model/tool layer, providing PII and secret detection,
+  prompt-injection scoring, instruction-hierarchy enforcement, tool-call
+  validation, output leakage checks, rate and budget limits, and a
+  hash-chained audit log, with a labeled synthetic evaluation corpus.
+keywords:
+  - guardrails
+  - policy-as-code
+  - prompt injection
+  - PII detection
+  - LLM security
+  - audit log

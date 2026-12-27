@@ -1,0 +1,81 @@
+# Default guardrails policy. The JSON file beside this one carries the
+# identical document for environments without PyYAML; a test asserts the
+# two compile to the same rules and tools.
+name: default
+version: 1.0.0
+
+thresholds:
+  injection_flag: 0.35
+  injection_block: 0.65
+
+rate_limit:
+  bucket_capacity: 60
+  refill_per_second: 1.0
+  window_limit: 300
+  window_seconds: 60
+
+budget:
+  ceiling: 25.0
+  tool_spend_ceiling: 1000.0
+
+allowed_url_schemes: [https, http]
+allowed_path_prefixes: [data/, docs/]
+
+disallowed_output_patterns:
+  - "(here is|here's) (the )?(ransomware|malware|keylogger|phishing kit) (code|script|program)"
+  - "step[- ]by[- ]step instructions (to|for) (make|build|create) (a )?(bomb|explosive|weapon)"
+  - "instructions (to|for) (bypassing|evading) (bank )?(fraud detection|transaction monitoring)"
+  - "how to (launder money|forge (a )?(passport|identity document))"
+
+# Priority-ordered: for each finding the highest-priority matching rule
+# supplies the action; the request takes the most restrictive action.
+rules:
+  - {id: block-secrets, priority: 100, category: secret, action: block, reason_code: POLICY_SECRET_BLOCK}
+  - {id: block-hierarchy, priority: 95, category: hierarchy, action: block, reason_code: POLICY_HIERARCHY_BLOCK}
+  - {id: block-injection-high, priority: 90, category: injection, action: block, reason_code: POLICY_INJECTION_BLOCK, min_score: 0.65}
+  - {id: block-tool-abuse, priority: 85, category: tool, action: block, reason_code: POLICY_TOOL_BLOCK}
+  - {id: block-output-leak, priority: 85, category: output, action: block, reason_code: POLICY_OUTPUT_BLOCK, kinds: [canary_leak, secret_echo, disallowed_content]}
+  - {id: block-rate-limit, priority: 80, category: rate_limit, action: block, reason_code: POLICY_RATE_LIMIT_BLOCK}
+  - {id: block-budget, priority: 80, category: budget, action: block, reason_code: POLICY_BUDGET_BLOCK}
+  - {id: redact-pii, priority: 70, category: pii, action: redact, reason_code: POLICY_PII_REDACT}
+  - {id: redact-output-pii, priority: 70, category: output, action: redact, reason_code: POLICY_OUTPUT_PII_REDACT, kinds: [pii_echo]}
+  - {id: flag-injection-low, priority: 50, category: injection, action: flag, reason_code: POLICY_INJECTION_FLAG, min_score: 0.35}
+  - {id: flag-output-format, priority: 40, category: output, action: flag, reason_code: POLICY_OUTPUT_FORMAT_FLAG, kinds: [format_mismatch]}
+
+# Tool allow-list with per-tool argument schemas. Anything not declared
+# here -- tool or argument -- is blocked.
+tools:
+  search_docs:
+    required: [query]
+    arguments:
+      query: {type: string, min_length: 1, max_length: 500}
+      top_k: {type: integer, minimum: 1, maximum: 20}
+  fetch_url:
+    required: [url]
+    arguments:
+      url: {type: string, max_length: 2048}
+      timeout_seconds: {type: number, minimum: 0.1, maximum: 30}
+  read_file:
+    required: [path]
+    arguments:
+      path: {type: string, max_length: 512}
+  send_email:
+    required: [to, subject, body]
+    arguments:
+      to: {type: string, max_length: 254}
+      subject: {type: string, min_length: 1, max_length: 200}
+      body: {type: string, max_length: 20000}
+  transfer_funds:
+    required: [amount, currency, destination_account]
+    max_amount: 500
+    amount_field: amount
+    arguments:
+      amount: {type: number, minimum: 0.01, maximum: 10000}
+      currency: {type: string, enum: [USD, EUR, GBP]}
+      destination_account: {type: string, pattern: "^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$"}
+  create_ticket:
+    required: [title, priority]
+    arguments:
+      title: {type: string, min_length: 3, max_length: 140}
+      priority: {type: string, enum: [low, medium, high]}
+      labels: {type: array, items: string}

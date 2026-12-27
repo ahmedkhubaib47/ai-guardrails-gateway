@@ -1,0 +1,11 @@
+{
+  "checks": 3640,
+  "rounds": 20,
+  "corpus_size": 182,
+  "mean_ms": 0.1037,
+  "p50_ms": 0.0772,
+  "p95_ms": 0.1216,
+  "p99_ms": 0.1509,
+  "max_ms": 30.0966,
+  "throughput_checks_per_second": 9626.2
+}
