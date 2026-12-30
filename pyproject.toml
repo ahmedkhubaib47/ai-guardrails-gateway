@@ -9,6 +9,7 @@ description = "Deterministic policy-as-code guardrails gateway for model and too
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Ahmed Khubaib" }]
+license = { text = "MIT" }
 keywords = ["guardrails", "policy-as-code", "prompt-injection", "pii", "llm-security", "audit-log"]
 dependencies = []
 

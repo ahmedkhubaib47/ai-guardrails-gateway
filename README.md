@@ -160,4 +160,4 @@ gateway.check_output(model_text, "alice", canaries=["CANARY-7F3A-91BD-SECRET"])
 }
 ```
 
-See also `CITATION.cff`. License terms are to be confirmed by the author before reuse beyond evaluation.
+MIT — see `LICENSE`. Citation metadata is in `CITATION.cff`.
