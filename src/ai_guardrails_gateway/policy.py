@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from importlib import resources
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -343,3 +344,18 @@ def load_policy(path: str | Path) -> Policy:
     else:
         raise PolicyError(f"unsupported policy file extension '{path.suffix}'")
     return compile_policy(document)
+
+
+def load_default_policy() -> Policy:
+    """Load the default policy bundled with the installed package.
+
+    The bundled JSON document is identical to ``policies/default_policy.json``
+    in the repository (the annotated YAML twin sits beside both copies), so
+    an installed package needs no checkout-relative path to get started.
+    """
+    text = (
+        resources.files(__package__)
+        .joinpath("policies", "default_policy.json")
+        .read_text(encoding="utf-8")
+    )
+    return compile_policy(json.loads(text))

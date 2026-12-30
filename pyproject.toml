@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,9 +9,27 @@ description = "Deterministic policy-as-code guardrails gateway for model and too
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Ahmed Khubaib" }]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["guardrails", "policy-as-code", "prompt-injection", "pii", "llm-security", "audit-log"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/ahmedkhubaib47/ai-guardrails-gateway"
+Repository = "https://github.com/ahmedkhubaib47/ai-guardrails-gateway"
+Issues = "https://github.com/ahmedkhubaib47/ai-guardrails-gateway/issues"
 
 [project.optional-dependencies]
 yaml = ["PyYAML>=6.0"]
@@ -20,5 +38,9 @@ dev = ["pytest>=7.0", "PyYAML>=6.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+ai_guardrails_gateway = ["py.typed", "policies/*.json", "policies/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

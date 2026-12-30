@@ -9,9 +9,17 @@ calls, no network access, standard library first.
 """
 
 from .audit import AuditLog, verify_entries, verify_file
-from .detectors import Message, injection_score
+from .detectors import InjectionResult, Message, injection_score
 from .gateway import Gateway, GatewayResult, Request
-from .policy import Decision, Finding, Policy, PolicyError, compile_policy, load_policy
+from .policy import (
+    Decision,
+    Finding,
+    Policy,
+    PolicyError,
+    compile_policy,
+    load_default_policy,
+    load_policy,
+)
 
 __version__ = "0.1.0"
 
@@ -21,12 +29,14 @@ __all__ = [
     "Finding",
     "Gateway",
     "GatewayResult",
+    "InjectionResult",
     "Message",
     "Policy",
     "PolicyError",
     "Request",
     "compile_policy",
     "injection_score",
+    "load_default_policy",
     "load_policy",
     "verify_entries",
     "verify_file",

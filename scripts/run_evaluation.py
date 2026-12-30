@@ -5,35 +5,34 @@ Usage:
     python scripts/run_evaluation.py [--policy policies/default_policy.yaml]
 
 Writes results/evaluation.json and results/latency.json and prints a
-summary table. Works from a fresh checkout with no installation step:
-the script adds ``src`` to the import path itself.
+summary table. Install the package first (``pip install .`` from the
+repository root); with no ``--policy`` it uses the bundled default policy.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
 
 from ai_guardrails_gateway.evaluate import benchmark_latency, build_corpus, evaluate
-from ai_guardrails_gateway.policy import load_policy
+from ai_guardrails_gateway.policy import load_default_policy, load_policy
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--policy",
-        default=str(ROOT / "policies" / "default_policy.json"),
-        help="Policy file (JSON, or YAML when PyYAML is installed).",
+        default=None,
+        help="Policy file (JSON, or YAML when PyYAML is installed). "
+        "Defaults to the bundled default policy.",
     )
     parser.add_argument("--rounds", type=int, default=20, help="Latency benchmark rounds.")
     args = parser.parse_args()
 
-    policy = load_policy(args.policy)
+    policy = load_policy(args.policy) if args.policy else load_default_policy()
     corpus = build_corpus()
     results = evaluate(policy, corpus)
     latency = benchmark_latency(policy, corpus, rounds=args.rounds)

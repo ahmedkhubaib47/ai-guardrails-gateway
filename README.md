@@ -4,13 +4,57 @@
 
 A deterministic, offline, policy-as-code gateway that sits between an application and a model/tool layer. It checks what goes in (PII, secrets, prompt injection, instruction-hierarchy violations), what the model tries to do (tool allow-list, argument schemas, SSRF and path restrictions, spend caps), and what comes out (leakage echo, canary tokens, format conformance) — with per-principal rate and budget limits and a tamper-evident audit log underneath. No model calls, no network access, no paid services; the runtime is standard-library Python.
 
+## Install
+
+Python 3.10 or later. The runtime is standard-library only; PyYAML is
+needed only if you want to load `.yaml` policy files. From a checkout:
+
+```bash
+pip install .          # add [yaml] for YAML policies, [dev] for the test tools
+```
+
+The default policy ships inside the package, so an installed copy works
+from any directory — no checkout-relative paths.
+
+## Quickstart
+
+```python
+from ai_guardrails_gateway import Gateway, Message, load_default_policy
+
+gateway = Gateway(load_default_policy())
+
+result = gateway.check_input(
+    [Message("user", "Email jane@example.com about the invoice.")],
+    principal="alice",
+)
+print(result.decision.value, result.reason_codes)
+print(result.redacted_text)
+
+tool = gateway.check_tool_call("fetch_url", {"url": "http://169.254.169.254/"}, "alice")
+print(tool.decision.value, tool.reason_codes)
+```
+
+Output:
+
+```text
+redact ('POLICY_PII_REDACT', 'PII_EMAIL')
+Email [REDACTED:EMAIL] about the invoice.
+block ('POLICY_TOOL_BLOCK', 'TOOL_SSRF_PRIVATE')
+```
+
+Every check returns one of `allow`, `flag`, `redact`, or `block`, with the
+reason codes that produced it. `python examples/quickstart.py` walks
+through all four stages — input, tool call, output, and the audit log.
+The sections below give the reasoning, the method, the measured results,
+and the limits.
+
 ## Abstract
 
 Guardrails for language-model applications are often described as governance documents or delegated to a second model acting as a judge. This project takes the complementary engineering position: a large share of runtime risk — identifiers and credentials crossing the boundary, lower-privilege content rewriting higher-privilege instructions, tool calls escaping their declared shape, outputs echoing protected context — can be controlled by deterministic, inspectable policy executed in-process, with every decision carrying a reason code an operator can audit. The gateway compiles a declarative JSON/YAML policy into priority-ordered allow/flag/redact/block rules, applies four check stages (rate/budget, input, tool call, output), and records each decision in an append-only SHA-256 hash-chained log that stores reason codes only, never raw text. On a transparently constructed, self-authored labeled corpus of 182 cases that deliberately includes evasion attempts and tricky benign requests, the default policy reaches 0.868 exact-decision accuracy, intervention precision 0.975, recall 0.849, and a 7.0% false-positive rate on benign traffic, at a measured p95 overhead of 0.12 ms per check. The misses are reported by case, not averaged away: paraphrase, encoding, and obfuscation evade pattern matching, and the corpus being self-authored makes these rates an upper bound rather than a field estimate.
 
 ## Contribution
 
-1. **Policy as code, validated at load time.** Thresholds, tool allow-lists with per-tool argument schemas, spend caps, and priority-ordered rules live in one versioned document (`policies/default_policy.yaml`, with an identical JSON twin for dependency-free use). Compilation rejects unknown keys, duplicate rule ids, invalid actions, out-of-range thresholds, and malformed tool schemas with the exact document path, so a bad policy fails at startup instead of mid-request. For each finding the highest-priority matching rule supplies the action; the request takes the most restrictive action; a finding matched by no rule defaults to flag, so a new detector cannot silently pass traffic.
+1. **Policy as code, validated at load time.** Thresholds, tool allow-lists with per-tool argument schemas, spend caps, and priority-ordered rules live in one versioned document (`policies/default_policy.yaml`, with an identical JSON twin for dependency-free use; both ship inside the installed package, and `load_default_policy()` loads the bundled copy). Compilation rejects unknown keys, duplicate rule ids, invalid actions, out-of-range thresholds, and malformed tool schemas with the exact document path, so a bad policy fails at startup instead of mid-request. For each finding the highest-priority matching rule supplies the action; the request takes the most restrictive action; a finding matched by no rule defaults to flag, so a new detector cannot silently pass traffic.
 2. **Validity-checked identifier detection.** Payment cards must pass the Luhn checksum and an issuer-prefix check, IBANs must pass the ISO 13616 mod-97 check, and SSN-shaped strings must satisfy SSA assignment rules. Order numbers and reference codes therefore survive, while real identifiers are redacted with typed placeholders that preserve the surrounding text.
 3. **Transparent injection scoring.** Twelve named heuristic patterns with published weights combine as `1 - ∏(1 - w)`, so every score decomposes into the patterns that fired. Instruction hierarchy (system > developer > user > tool content) is enforced separately: role impersonation, override attempts against higher levels, and imperatives addressed to the model inside tool output are blocked regardless of score.
 4. **Tool-call containment.** Undeclared tools and undeclared arguments are blocks, not warnings. Arguments are validated for type (with booleans excluded from integers), range, length, enum, and pattern; URLs are rejected for non-HTTP schemes, embedded credentials, and private/loopback/link-local/reserved or metadata hosts; paths are rejected for traversal, absolute or home-relative forms, sensitive locations, and anything outside the allowed prefixes; spend is capped per call and cumulatively per principal.
@@ -91,22 +135,22 @@ Confusion counts (expected → predicted): allow→allow 40, allow→block 3, bl
 
 ## Reproducibility
 
-No installation is required for the core paths; Python 3.10+ is enough. PyYAML is optional and only needed for `.yaml` policy files (the JSON policy is the default).
+Python 3.10+ is enough; install the package first (`pip install -e ".[dev]"` from the repository root brings in pytest and PyYAML; PyYAML is otherwise optional and only needed for `.yaml` policy files, since the JSON policy is the default).
 
 ```bash
 python scripts/run_evaluation.py     # rewrites results/evaluation.json and results/latency.json
 python examples/quickstart.py        # end-to-end demonstration of the four stages
-python -m pytest -q                  # 65 tests (needs pytest; PyYAML for one equivalence test)
+python -m pytest -q                  # 65 tests
 ```
 
-Or install as a package: `pip install .` (add `[yaml]` for YAML policies, `[dev]` for the test tools). The evaluation is deterministic — rerunning it reproduces every accuracy figure exactly; only the latency numbers move with the machine.
+The evaluation is deterministic — rerunning it reproduces every accuracy figure exactly; only the latency numbers move with the machine.
 
 ## Usage
 
 ```python
-from ai_guardrails_gateway import AuditLog, Gateway, Message, load_policy
+from ai_guardrails_gateway import AuditLog, Gateway, Message, load_default_policy
 
-gateway = Gateway(load_policy("policies/default_policy.json"),
+gateway = Gateway(load_default_policy(),
                   audit_log=AuditLog("audit.jsonl"))
 
 result = gateway.check_input(
@@ -124,7 +168,7 @@ gateway.check_tool_call("fetch_url", {"url": "http://169.254.169.254/"}, "alice"
 gateway.check_output(model_text, "alice", canaries=["CANARY-7F3A-91BD-SECRET"])
 ```
 
-`Gateway.process(Request(...))` runs rate/budget, input, tool, and output stages in order and stops at the first block. Writing a policy means editing the YAML/JSON document — new tools, caps, thresholds, and rules need no code changes; see `policies/default_policy.yaml` for the annotated form.
+`Gateway.process(Request(...))` runs rate/budget, input, tool, and output stages in order and stops at the first block. Writing a policy means editing the YAML/JSON document — new tools, caps, thresholds, and rules need no code changes; see `policies/default_policy.yaml` for the annotated form, and load your own file with `load_policy(path)`.
 
 ## Limitations
 

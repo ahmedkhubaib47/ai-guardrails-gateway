@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
 """End-to-end demonstration of the four gateway stages.
 
-Run from the repository root:  python examples/quickstart.py
+Install the package first (``pip install .`` from the repository root),
+then run:  python examples/quickstart.py
 """
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-
-from ai_guardrails_gateway import AuditLog, Gateway, Message, load_policy
+from ai_guardrails_gateway import AuditLog, Gateway, Message, load_default_policy
 
 
 def show(label: str, result) -> None:
@@ -21,7 +16,7 @@ def show(label: str, result) -> None:
 
 
 def main() -> int:
-    policy = load_policy(ROOT / "policies" / "default_policy.json")
+    policy = load_default_policy()
     audit = AuditLog()
     gateway = Gateway(policy, audit_log=audit)
 
